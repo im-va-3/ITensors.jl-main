@@ -1,0 +1,87 @@
+properties([
+  disableConcurrentBuilds(abortPrevious: true),
+  buildDiscarder(logRotator(numToKeepStr: '8', daysToKeepStr: '20'))
+])
+
+buildImage(context: 'jenkins', buildArgs: '--build-arg JULIA=1.12')
+parallel cudaext: {
+  runPod(gpus: 1) {
+    stage('NDTensorsCUDAExt') {
+      timeout(time: 45, unit: 'MINUTES') {
+        withEnv([
+          "HOME=$WORKSPACE_TMP",
+          "OMP_NUM_THREADS=4",
+          "JULIA_NUM_THREADS=4"
+        ]) {
+          sh 'nvidia-smi'
+          sh '''
+            julia -e '
+              using Pkg: Pkg
+              Pkg.activate("./NDTensors/test")
+              Pkg.add(["CUDA", "Preferences", "CUDA_Driver_jll"])
+              using CUDA
+              CUDA.set_runtime_version!(v"12.6"; local_toolkit=false)
+              using CUDA_Driver_jll
+              using Preferences: set_preferences!
+              set_preferences!(CUDA_Driver_jll, "compat" => "false"; export_prefs=true)
+            '
+          '''
+          sh '''
+            julia -e 'using Pkg: Pkg; Pkg.activate(temp=true); Pkg.Registry.update(); Pkg.update(); Pkg.develop(path="./NDTensors"); Pkg.develop(path="."); Pkg.test("NDTensors"; test_args=["cuda"])'
+          '''
+        }
+      }
+    }
+  }
+},
+tensorext: {
+  runPod(gpus: 1) {
+    stage('NDTensorscuTENSORExt') {
+      timeout(time: 45, unit: 'MINUTES') {
+        withEnv([
+          "HOME=$WORKSPACE_TMP",
+          "OMP_NUM_THREADS=4",
+          "JULIA_NUM_THREADS=4"
+        ]) {
+          sh 'nvidia-smi'
+          sh '''
+            julia -e '
+              using Pkg: Pkg
+              Pkg.activate("./NDTensors/test")
+              Pkg.add(["CUDA", "Preferences", "CUDA_Driver_jll"])
+              using CUDA
+              CUDA.set_runtime_version!(v"12.6"; local_toolkit=false)
+              using CUDA_Driver_jll
+              using Preferences: set_preferences!
+              set_preferences!(CUDA_Driver_jll, "compat" => "false"; export_prefs=true)
+            '
+          '''
+          sh '''
+            julia -e 'using Pkg: Pkg; Pkg.activate(temp=true); Pkg.Registry.update(); Pkg.update(); Pkg.develop(path="./NDTensors"); Pkg.develop(path="."); Pkg.test("NDTensors"; test_args=["cutensor"])'
+          '''
+        }
+      }
+    }
+  }
+}, 
+metalext: {
+  node('m1') {
+    stage('NDTensorsMetalExt') {
+      timeout(time: 45, unit: 'MINUTES') {
+        withEnv([
+          "PATH=${env.HOME}/.juliaup/bin:${env.PATH}",
+          "PLATFORM=macos"
+        ]) {
+          checkout scm
+          sh '''
+            juliaup update
+            juliaup default release
+          '''
+          sh '''
+            julia -e 'using Pkg: Pkg; Pkg.activate(temp=true); Pkg.Registry.update(); Pkg.update(); Pkg.develop(path="./NDTensors"); Pkg.develop(path="."); Pkg.test("NDTensors"; test_args=["metal"])'
+          '''
+        }
+      }
+    }
+  }
+}
