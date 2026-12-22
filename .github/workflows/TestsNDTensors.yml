@@ -31,7 +31,7 @@ jobs:
           - "ubuntu-latest"
           - "macOS-latest"
           - "windows-latest"
-    uses: "ITensor/ITensorActions/.github/workflows/Tests.yml@v2"
+    uses: "ITensor/ITensorActions/.github/workflows/Tests.yml@v3"
     with:
       subdir: "NDTensors"
       julia-version: "${{ matrix.version }}"
