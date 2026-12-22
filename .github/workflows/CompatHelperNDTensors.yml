@@ -9,7 +9,7 @@ permissions:
 jobs:
   compathelper:
     name: "CompatHelperNDTensors"
-    uses: "ITensor/ITensorActions/.github/workflows/CompatHelper.yml@v2"
+    uses: "ITensor/ITensorActions/.github/workflows/CompatHelper.yml@v3"
     with:
       subdir: "NDTensors"
       localregistry: "https://github.com/ITensor/ITensorRegistry.git"
